@@ -28,7 +28,7 @@ def test_every_mart_is_exported_whole(exported):
     out, manifest = exported
     with duckdb.connect(str(DB_PATH), read_only=True) as con:
         for table in MARTS:
-            assert manifest["rows"][table] == con.sql(f"select count(*) from marts.{table}").fetchone()[0]
+            assert manifest["rows"][table] == con.sql(f"select count(*) from marts.{table}").fetchall()[0][0]
             assert len(read(out, table)) == manifest["rows"][table]
 
 

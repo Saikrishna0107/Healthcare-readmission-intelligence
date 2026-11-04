@@ -44,7 +44,7 @@ def export_marts(con: duckdb.DuckDBPyConnection, out: Path) -> dict[str, int]:
     for table in MARTS:
         path = (out / f"{table}.parquet").as_posix()
         con.sql(f"copy ({_select(con, table)}) to '{path}' (format parquet)")
-        rows[table] = con.sql(f"select count(*) from marts.{table}").fetchone()[0]
+        rows[table] = con.sql(f"select count(*) from marts.{table}").fetchall()[0][0]
     return rows
 
 

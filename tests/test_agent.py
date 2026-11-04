@@ -70,6 +70,18 @@ def test_numbers_are_formatted_by_code():
     assert format_metric("penalized_hospitals", 2303) == "2,303"
     assert format_metric("avg_recommend_score", 71.04) == "71.0"
     assert format_metric("share_penalized", float("nan")) == "n/a"
+    # Newer pandas/DuckDB return pd.NA for a missing number; it broke the refresh in Oct 2026.
+    assert format_metric("share_penalized", pd.NA) == "n/a"
+    assert format_metric("penalized_hospitals", None) == "n/a"
+
+
+def test_missing_values_of_every_kind_are_recognised():
+    from hri.agent.agent import _number
+
+    for missing in (None, float("nan"), pd.NA, pd.NaT):
+        assert _number(missing) == "(none)"
+    assert _number(3.0) == "3"
+    assert _number("MD") == "MD"
 
 
 def test_answers_are_written_from_the_result_table():

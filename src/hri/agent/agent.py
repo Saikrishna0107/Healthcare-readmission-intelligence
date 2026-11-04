@@ -157,9 +157,15 @@ def plan_schema(metrics: list[str], dimensions: list[str]) -> dict:
 # --- Values ----------------------------------------------------------------------------------
 
 
+def _missing(value) -> bool:
+    """None, NaN, pd.NA or NaT. Newer pandas and DuckDB return pd.NA for a missing number, and
+    `pd.NA != pd.NA` raises instead of answering, so the old `value != value` check broke."""
+    return value is None or (pd.api.types.is_scalar(value) and bool(pd.isna(value)))
+
+
 def _number(value) -> str:
     """1.0 -> '1'; a missing value -> '(none)'; other values unchanged, as text."""
-    if value is None or value != value:
+    if _missing(value):
         return "(none)"
     return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
 
@@ -214,7 +220,7 @@ def resolve_value(dimension: str, value: str, known: list, aliases: dict[str, st
 
 def format_metric(name: str, value) -> str:
     """Shares as %, payment reductions as % of Medicare base payments, counts with commas."""
-    if value is None or (isinstance(value, float) and value != value):
+    if _missing(value):
         return "n/a"
     if name.startswith("share_"):
         return f"{value:.1%}"
