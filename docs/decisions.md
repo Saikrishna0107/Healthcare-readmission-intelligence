@@ -1075,3 +1075,28 @@ printing its progress symbols; `hri sl` calls MetricFlow from Python and avoids 
   definitions would live in prompts and drift between answers.
 - *Cube or another standalone semantic layer:* capable, but a separate server and a second place
   for definitions, for a single-user DuckDB project.
+
+## D-026 · Tested package versions pinned in a constraints file · Accepted (after step 10)
+
+**Context.** The scheduled refresh failed four times from 22 October 2026 with no change to the
+code or the data: each run installed the newest packages, and pandas 3.1 / DuckDB 2.0 changed how
+a missing number comes back (`pd.NA`) and how query results are read (`fetchone()`). The code was
+fixed to work on both the old and the new versions, but any later release could do the same.
+
+**Decision.** `constraints.txt` holds the exact version of every installed package (188, direct
+and indirect), frozen from an environment where all tests pass with data. CI, the refresh and the
+README install with `pip install -c constraints.txt -e ".[dev]"`. `pyproject.toml` keeps its
+ranges: they say which versions are *compatible*; the constraints file says which were *tested*.
+Packages only needed on Windows are ignored on Linux, so one file serves both.
+
+**Upgrading** is a deliberate step: install without `-c` in a fresh environment, run the tests
+with data, then regenerate the file. A failure then shows up during an upgrade, not in a
+scheduled run.
+
+**Alternatives considered.**
+- *Newest packages on every run (as before):* finds breaking changes early, but as failures of
+  the refresh, which is meant to show the data, not the ecosystem.
+- *Exact pins in `pyproject.toml`:* mixes compatibility with the tested set, and does not pin the
+  indirect packages that broke here.
+- *A lock tool (uv, pip-tools, Poetry):* better tooling and hashes, but one more program to
+  install for a single-user project; pip constraints do the job.
